@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Player - Scan Me!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Plyr CSS -->
+    <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <nav class="breadcrumb">
+                <a href="index.html" class="breadcrumb-link">← Back to Home</a>
+            </nav>
+            <div class="header-content">
+                <h1 class="app-title">🎵 Media Player</h1>
+                <p class="app-subtitle">Play audio and video files with custom controls</p>
+            </div>
+        </header>
+
+        <!-- Media Player Feature -->
+        <section class="feature-card" id="media-section">
+            <!-- Media Player (Always Visible) -->
+            <div class="media-player" id="media-player">
+                <!-- File Info -->
+                <div class="file-info">
+                    <span class="file-name" id="file-name">Select a file from playlist below</span>
+                    <span class="media-type" id="media-type">READY</span>
+                    <span class="file-duration" id="file-duration"></span>
+                </div>
+
+                <!-- Plyr Media Container -->
+                <div class="plyr-container" id="plyr-container">
+                    <!-- Audio Player -->
+                    <audio id="audio-player" class="plyr-audio" preload="none">
+                        <source src="" type="audio/mpeg">
+                        Your browser does not support the audio element.
+                    </audio>
+                    
+                    <!-- Video Player -->
+                    <video id="video-player" class="plyr-video" preload="none" style="display: none;">
+                        <source src="" type="video/mp4">
+                        Your browser does not support the video element.
+                    </video>
+                    
+                    <!-- Audio Visual Placeholder -->
+                    <div class="audio-visual" id="audio-visual">
+                        <div class="audio-icon">🎵</div>
+                        <div class="audio-title" id="audio-title">Ready to Play</div>
+                        <div class="audio-subtitle">Select a track from the playlists below</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Music Playlist -->
+        <section class="feature-card" id="music-section">
+            <div class="playlist-header">
+                <h2 class="playlist-title">🎵 Music Playlist</h2>
+            </div>
+            <div class="playlist-content" id="music-playlist">
+                <!-- Music files will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Video Playlist -->
+        <section class="feature-card" id="video-section">
+            <div class="playlist-header">
+                <h2 class="playlist-title">🎬 Video Playlist</h2>
+            </div>
+            <div class="playlist-content" id="video-playlist">
+                <!-- Video files will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Scan Me! - Built with HTML5, CSS3 & Vanilla JS</p>
+        </footer>
+    </div>
+
+    <!-- Plyr JavaScript Library -->
+    <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+    
+    <!-- Debug Script -->
+    <script>
+        console.log('🔍 Debug: Script loading...');
+        console.log('🔍 Debug: DOM state:', document.readyState);
+        
+        // Test if elements exist immediately
+        setTimeout(() => {
+            const musicEl = document.getElementById('music-playlist');
+            const videoEl = document.getElementById('video-playlist');
+            console.log('🔍 Debug: Music element:', musicEl ? 'FOUND' : 'NOT FOUND');
+            console.log('🔍 Debug: Video element:', videoEl ? 'FOUND' : 'NOT FOUND');
+            
+            if (musicEl && videoEl) {
+                console.log('✅ Elements found - ready to render playlists!');
+            } else {
+                console.error('❌ Critical elements missing!');
+            }
+        }, 500);
+    </script>
+    
+    <!-- Media Player Script -->
+    <script src="media-player.js"></script>
+</body>
+</html>

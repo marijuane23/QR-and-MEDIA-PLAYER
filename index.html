@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan Me! - QR Code & Media Player</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="app-title">@marijuane project</h1>
+                <p class="app-subtitle">Choose your tool below</p>
+            </div>
+        </header>
+
+        <!-- Feature Navigation -->
+        <main class="home-features">
+
+            <div class="feature-nav-card" onclick="window.location.href='qr-generator.html'">
+                <div class="feature-nav-icon">🔗</div>
+                <h2 class="feature-nav-title">QR Code Generator</h2>
+                <p class="feature-nav-description">Convert any URL into a downloadable QR code instantly</p>
+                <button class="nav-btn primary-btn">Get Started →</button>
+            </div>
+
+            <div class="feature-nav-card" onclick="window.location.href='media-player.html'">
+                <div class="feature-nav-icon">🎵</div>
+                <h2 class="feature-nav-title">Media Player</h2>
+                <p class="feature-nav-description">Play audio and video files with custom controls</p>
+                <button class="nav-btn primary-btn">Get Started →</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Scan Me! - Built with HTML5, CSS3 & Vanilla JS</p>
+        </footer>
+    </div>
+
+    <!-- Home Page Script -->
+    <script src="home.js"></script>
+</body>
+</html>
