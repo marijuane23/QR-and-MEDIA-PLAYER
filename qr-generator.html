@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,10 +15,10 @@
         <!-- Header -->
         <header class="header">
             <nav class="breadcrumb">
-                <a href="index.html" class="breadcrumb-link">← Back to Home</a>
+                <a href="index.html" class="breadcrumb-link"><i class="fa-solid fa-arrow-left"></i> Back to Home</a>
             </nav>
             <div class="header-content">
-                <h1 class="app-title">🔗 QR Code Generator</h1>
+                <h1 class="app-title"><i class="fa-solid fa-qrcode"></i> QR Code Generator</h1>
                 <p class="app-subtitle">Convert any URL into a downloadable QR code</p>
             </div>
         </header>
@@ -26,14 +27,36 @@
         <section class="feature-card" id="qr-section">
             <div class="input-group">
                 <label for="url-input" class="input-label">Enter URL</label>
-                <input 
-                    type="url" 
-                    id="url-input" 
-                    placeholder="https://example.com"
-                    class="url-input"
-                    aria-describedby="url-error"
-                >
+                <div class="input-wrapper">
+                    <input 
+                        type="url" 
+                        id="url-input" 
+                        placeholder="https://example.com"
+                        class="url-input"
+                        aria-describedby="url-error"
+                    >
+                    <button id="clear-url-btn" class="clear-input-btn" type="button" aria-label="Clear URL" title="Clear URL" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
                 <div id="url-error" class="error-message" aria-live="polite"></div>
+            </div>
+
+            <div class="input-group">
+                <label for="qr-name-input" class="input-label">
+                    QR Code Name <span class="optional-tag">(Optional)</span>
+                </label>
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="qr-name-input" 
+                        placeholder="e.g., My Portfolio, Wi-Fi Network"
+                        class="url-input"
+                    >
+                    <button id="clear-name-btn" class="clear-input-btn" type="button" aria-label="Clear QR Name" title="Clear Name" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="button-group">
@@ -42,14 +65,14 @@
                     <div class="btn-loader" aria-hidden="true"></div>
                 </button>
                 <button id="copy-url-btn" class="secondary-btn" type="button" disabled>
-                    📋 Copy URL
+                    <i class="fa-solid fa-copy"></i> Copy URL
                 </button>
             </div>
 
             <div class="qr-output" id="qr-output">
                 <div id="qr-code-container" class="qr-container"></div>
                 <button id="download-btn" class="secondary-btn" style="display: none;">
-                    📥 Download QR Code
+                    <i class="fa-solid fa-download"></i> Download QR Code
                 </button>
             </div>
         </section>
@@ -57,18 +80,28 @@
         <!-- QR History Section -->
         <section class="feature-card" id="history-section">
             <div class="history-header">
-                <h2 class="history-title">📜 QR Code History</h2>
+                <h2 class="history-title"><i class="fa-solid fa-clock-rotate-left"></i> QR Code History</h2>
                 <button id="clear-history-btn" class="secondary-btn" style="display: none;">
-                    🗑️ Clear History
+                    <i class="fa-solid fa-trash"></i> Clear History
                 </button>
             </div>
             <div class="history-content">
                 <div id="history-empty" class="history-empty">
-                    <div class="empty-icon">📄</div>
+                    <div class="empty-icon"><i class="fa-solid fa-box-open"></i></div>
                     <p>No QR codes generated yet</p>
                     <span class="empty-hint">Your generated QR codes will appear here</span>
                 </div>
                 <div id="history-list" class="history-list"></div>
+                <div id="history-pagination" class="history-pagination" style="display: none;">
+                    <button id="prev-page-btn" class="pagination-btn" type="button" disabled>
+                        <i class="fa-solid fa-chevron-left"></i> Previous
+                    </button>
+                    <div id="page-numbers" class="page-numbers"></div>
+                    <button id="next-page-btn" class="pagination-btn" type="button">
+                        Next <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+                <div id="history-info-count" class="history-info-count" style="display: none;"></div>
             </div>
         </section>
 
@@ -76,6 +109,82 @@
         <footer class="footer">
             <p>&copy; 2026 Scan Me! - Built with HTML5, CSS3 & Vanilla JS</p>
         </footer>
+    </div>
+
+    <!-- QR Code Details Modal (21st Dev Design) -->
+    <div id="qr-modal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-container dev-modal">
+            <header class="modal-header">
+                <div class="modal-header-brand">
+                    <span class="status-indicator-dot"></span>
+
+                    <h3 id="modal-title" class="modal-title">
+                        <i class="fa-solid fa-qrcode"></i> QR Specification
+                    </h3>
+                </div>
+                <button id="close-modal-btn" class="modal-close-btn" type="button" aria-label="Close modal" title="Close (Esc)">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </header>
+            <div class="modal-body">
+                <div class="modal-qr-preview-wrapper">
+                    <div class="modal-qr-preview">
+                        <img id="modal-qr-image" src="" alt="QR Code Preview">
+                    </div>
+                    <div class="modal-tech-badges">
+                        <span class="tech-badge"><i class="fa-solid fa-expand"></i> 256×256 px</span>
+                        <span class="tech-badge"><i class="fa-solid fa-file-image"></i> PNG Canvas</span>
+                    </div>
+                </div>
+
+                <div class="modal-details-grid">
+                    <div class="detail-card code-box">
+                        <div class="detail-card-header">
+                            <span class="detail-label"><i class="fa-solid fa-terminal"></i> TARGET URL</span>
+                            <button id="copy-url-inline-btn" class="inline-copy-btn" type="button">
+                                <i class="fa-solid fa-copy"></i> Quick Copy
+                            </button>
+                        </div>
+                        <a id="modal-qr-url" class="detail-value detail-link code-font" href="" target="_blank" rel="noopener noreferrer"></a>
+                    </div>
+
+                    <div class="detail-grid-row">
+                        <div class="detail-card" id="modal-name-group">
+                            <span class="detail-label"><i class="fa-solid fa-tag"></i> NAME</span>
+                            <span id="modal-qr-name" class="detail-value highlight-name"></span>
+                        </div>
+                        <div class="detail-card">
+                            <span class="detail-label"><i class="fa-solid fa-shield-halved"></i> PROTOCOL</span>
+                            <span id="modal-qr-protocol" class="detail-value"></span>
+                        </div>
+                    </div>
+
+                    <div class="detail-grid-row">
+                        <div class="detail-card">
+                            <span class="detail-label"><i class="fa-solid fa-clock"></i> CREATED DATE</span>
+                            <span id="modal-qr-date" class="detail-value"></span>
+                        </div>
+                        <div class="detail-card">
+                            <span class="detail-label"><i class="fa-solid fa-hashtag"></i> ID REFERENCE</span>
+                            <span id="modal-qr-id" class="detail-value code-font"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <div class="shortcut-hint">
+                    <kbd>ESC</kbd> to close
+                </div>
+                <div class="modal-footer-actions">
+                    <button id="modal-copy-btn" class="secondary-btn dev-btn" type="button">
+                        <i class="fa-solid fa-copy"></i> Copy Link
+                    </button>
+                    <button id="modal-download-btn" class="primary-btn dev-btn" type="button">
+                        <i class="fa-solid fa-download"></i> Export Image
+                    </button>
+                </div>
+            </footer>
+        </div>
     </div>
 
     <!-- QR Code Library -->

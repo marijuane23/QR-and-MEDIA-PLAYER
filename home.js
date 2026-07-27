@@ -39,13 +39,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Console welcome message
   console.log(`
-    🏠 Welcome to Scan Me! Home Page
+    Welcome to Scan Me! Home Page
     
     Available Features:
-    📱 QR Code Generator
-    🎵 Media Player
+    - QR Code Generator
+    - Media Player
     
-    Built with Vanilla JavaScript ES6+ 🚀
+    Built with Vanilla JavaScript ES6+
     `);
 });
 

@@ -12,22 +12,78 @@ class QRHistory {
   constructor() {
     this.storageKey = "qr-history";
     this.maxItems = 50; // Limit history to prevent storage bloat
+    this.itemsPerPage = 7;
+    this.currentPage = 1;
+
     this.historyList = document.getElementById("history-list");
     this.historyEmpty = document.getElementById("history-empty");
     this.clearHistoryBtn = document.getElementById("clear-history-btn");
+
+    // Pagination elements
+    this.paginationContainer = document.getElementById("history-pagination");
+    this.prevPageBtn = document.getElementById("prev-page-btn");
+    this.nextPageBtn = document.getElementById("next-page-btn");
+    this.pageNumbersContainer = document.getElementById("page-numbers");
+    this.historyInfoCount = document.getElementById("history-info-count");
+
+    // Modal elements
+    this.modal = document.getElementById("qr-modal");
+    this.closeModalBtn = document.getElementById("close-modal-btn");
+    this.modalQrImage = document.getElementById("modal-qr-image");
+    this.modalQrName = document.getElementById("modal-qr-name");
+    this.modalNameGroup = document.getElementById("modal-name-group");
+    this.modalQrUrl = document.getElementById("modal-qr-url");
+    this.modalQrDate = document.getElementById("modal-qr-date");
+    this.modalQrProtocol = document.getElementById("modal-qr-protocol");
+    this.modalQrId = document.getElementById("modal-qr-id");
+    this.modalCopyBtn = document.getElementById("modal-copy-btn");
+    this.modalDownloadBtn = document.getElementById("modal-download-btn");
+    this.copyUrlInlineBtn = document.getElementById("copy-url-inline-btn");
 
     this.init();
   }
 
   init() {
-    this.clearHistoryBtn.addEventListener("click", () => this.clearHistory());
+    if (this.clearHistoryBtn) {
+      this.clearHistoryBtn.addEventListener("click", () => this.clearHistory());
+    }
+
+    // Pagination event listeners
+    if (this.prevPageBtn) {
+      this.prevPageBtn.addEventListener("click", () => this.goToPage(this.currentPage - 1));
+    }
+    if (this.nextPageBtn) {
+      this.nextPageBtn.addEventListener("click", () => this.goToPage(this.currentPage + 1));
+    }
+
+    // Modal event listeners
+    if (this.closeModalBtn) {
+      this.closeModalBtn.addEventListener("click", () => this.closeModal());
+    }
+    if (this.modal) {
+      this.modal.addEventListener("click", (e) => {
+        if (e.target === this.modal) this.closeModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.modal && this.modal.classList.contains("show")) {
+        this.closeModal();
+      }
+    });
+
     this.loadHistory();
   }
 
-  saveToHistory(url, qrDataUrl) {
+  goToPage(page) {
+    this.currentPage = page;
+    this.displayHistory();
+  }
+
+  saveToHistory(url, qrDataUrl, name = "") {
     const history = this.getHistory();
     const newItem = {
       id: Date.now(),
+      name: name ? name.trim() : "",
       url: url,
       qrDataUrl: qrDataUrl,
       timestamp: new Date().toISOString(),
@@ -50,6 +106,7 @@ class QRHistory {
     const trimmedHistory = filteredHistory.slice(0, this.maxItems);
 
     localStorage.setItem(this.storageKey, JSON.stringify(trimmedHistory));
+    this.currentPage = 1; // Reset to first page on new item
     this.displayHistory();
   }
 
@@ -73,6 +130,8 @@ class QRHistory {
       this.historyEmpty.style.display = "block";
       this.historyList.classList.remove("has-items");
       this.clearHistoryBtn.style.display = "none";
+      if (this.paginationContainer) this.paginationContainer.style.display = "none";
+      if (this.historyInfoCount) this.historyInfoCount.style.display = "none";
       return;
     }
 
@@ -80,51 +139,161 @@ class QRHistory {
     this.historyList.classList.add("has-items");
     this.clearHistoryBtn.style.display = "inline-block";
 
+    const totalPages = Math.ceil(history.length / this.itemsPerPage);
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+    if (this.currentPage < 1) this.currentPage = 1;
+
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    const endIndex = Math.min(startIndex + this.itemsPerPage, history.length);
+    const pageItems = history.slice(startIndex, endIndex);
+
     this.historyList.innerHTML = "";
 
-    history.forEach((item, index) => {
+    pageItems.forEach((item, index) => {
       const historyItem = this.createHistoryItem(item, index);
       this.historyList.appendChild(historyItem);
     });
+
+    this.renderPagination(totalPages, history.length, startIndex, endIndex);
+  }
+
+  renderPagination(totalPages, totalItems, startIndex, endIndex) {
+    if (!this.paginationContainer) return;
+
+    if (totalPages <= 1) {
+      this.paginationContainer.style.display = "none";
+      if (this.historyInfoCount) {
+        this.historyInfoCount.style.display = "block";
+        this.historyInfoCount.textContent = `Showing all ${totalItems} item${totalItems !== 1 ? 's' : ''}`;
+      }
+      return;
+    }
+
+    this.paginationContainer.style.display = "flex";
+
+    // Update prev/next buttons
+    this.prevPageBtn.disabled = this.currentPage === 1;
+    this.nextPageBtn.disabled = this.currentPage === totalPages;
+
+    // Render page numbers
+    if (this.pageNumbersContainer) {
+      this.pageNumbersContainer.innerHTML = "";
+      for (let i = 1; i <= totalPages; i++) {
+        const pageBtn = document.createElement("button");
+        pageBtn.type = "button";
+        pageBtn.className = `page-number-btn ${i === this.currentPage ? "active" : ""}`;
+        pageBtn.textContent = i;
+        pageBtn.addEventListener("click", () => this.goToPage(i));
+        this.pageNumbersContainer.appendChild(pageBtn);
+      }
+    }
+
+    if (this.historyInfoCount) {
+      this.historyInfoCount.style.display = "block";
+      this.historyInfoCount.textContent = `Showing ${startIndex + 1}–${endIndex} of ${totalItems} items (Page ${this.currentPage} of ${totalPages})`;
+    }
   }
 
   createHistoryItem(item, index) {
     const itemElement = document.createElement("div");
     itemElement.className = "history-item";
-    itemElement.style.animationDelay = `${index * 0.1}s`;
+    itemElement.style.animationDelay = `${index * 0.05}s`;
+    itemElement.title = "Click row to view details";
+
+    // Row click handler to trigger Details Modal
+    itemElement.addEventListener("click", (e) => {
+      // Prevent modal opening when clicking action buttons inside row
+      if (e.target.closest(".history-actions")) return;
+      this.openModal(item);
+    });
 
     // Create QR image
     const qrImg = document.createElement("img");
     qrImg.src = item.qrDataUrl;
-    qrImg.alt = `QR Code for ${item.url}`;
+    qrImg.alt = item.name ? `QR Code for ${item.name}` : `QR Code for ${item.url}`;
+
+    const safeUrl = escapeHtml(item.url);
+    const safeName = item.name ? escapeHtml(item.name) : "";
+    const nameHtml = safeName
+      ? `<div class="history-name" title="${safeName}"><i class="fa-solid fa-tag"></i> ${safeName}</div>`
+      : "";
 
     itemElement.innerHTML = `
       <div class="history-qr">
         ${qrImg.outerHTML}
       </div>
       <div class="history-info">
-        <div class="history-url" title="${item.url}">${this.truncateUrl(item.url)}</div>
+        ${nameHtml}
+        <div class="history-url" title="${safeUrl}">${this.truncateUrl(item.url)}</div>
         <div class="history-meta">
           <span class="history-date">
-            🕒 ${item.dateFormatted}
+            <i class="fa-solid fa-clock"></i> ${item.dateFormatted}
           </span>
         </div>
       </div>
       <div class="history-actions">
-        <button class="history-btn" onclick="historyManager.copyHistoryUrl('${item.url}', this)" title="Copy URL">
-          📋 Copy
+        <button class="history-btn" onclick="event.stopPropagation(); historyManager.copyHistoryUrl('${safeUrl}', this)" title="Copy URL">
+          <i class="fa-solid fa-copy"></i> Copy
         </button>
-        <button class="history-btn" onclick="historyManager.downloadHistoryQR('${item.qrDataUrl}', '${item.url}', this)" title="Download QR">
-          📥 Download
+        <button class="history-btn" onclick="event.stopPropagation(); historyManager.downloadHistoryQR('${item.qrDataUrl}', '${safeUrl}', this, '${safeName}')" title="Download QR">
+          <i class="fa-solid fa-download"></i> Download
         </button>
-        <button class="history-btn danger" onclick="historyManager.deleteHistoryItem(${item.id}, this)" title="Delete">
-          🗑️ Delete
+        <button class="history-btn danger" onclick="event.stopPropagation(); historyManager.deleteHistoryItem(${item.id}, this)" title="Delete">
+          <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
-      <div class="history-success">✅ Done!</div>
+      <div class="history-success"><i class="fa-solid fa-circle-check"></i> Done!</div>
     `;
 
     return itemElement;
+  }
+
+  openModal(item) {
+    if (!this.modal) return;
+
+    if (this.modalQrImage) this.modalQrImage.src = item.qrDataUrl;
+    if (this.modalQrName && this.modalNameGroup) {
+      if (item.name) {
+        this.modalQrName.textContent = item.name;
+        this.modalNameGroup.style.display = "flex";
+      } else {
+        this.modalNameGroup.style.display = "none";
+      }
+    }
+    if (this.modalQrUrl) {
+      this.modalQrUrl.textContent = item.url;
+      this.modalQrUrl.href = item.url;
+    }
+    if (this.modalQrDate) this.modalQrDate.textContent = item.dateFormatted;
+    if (this.modalQrProtocol) {
+      const isHttps = item.url.toLowerCase().startsWith("https://");
+      this.modalQrProtocol.innerHTML = isHttps
+        ? '<span class="badge secure"><i class="fa-solid fa-lock"></i> HTTPS (Secure)</span>'
+        : '<span class="badge insecure"><i class="fa-solid fa-globe"></i> HTTP</span>';
+    }
+    if (this.modalQrId) this.modalQrId.textContent = `#${item.id}`;
+
+    // Action button handlers in modal
+    if (this.modalCopyBtn) {
+      this.modalCopyBtn.onclick = () => this.copyHistoryUrl(item.url, this.modalCopyBtn);
+    }
+    if (this.copyUrlInlineBtn) {
+      this.copyUrlInlineBtn.onclick = () => this.copyHistoryUrl(item.url, this.copyUrlInlineBtn);
+    }
+    if (this.modalDownloadBtn) {
+      this.modalDownloadBtn.onclick = () => this.downloadHistoryQR(item.qrDataUrl, item.url, this.modalDownloadBtn, item.name);
+    }
+
+    this.modal.classList.add("show");
+    this.modal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden"; // Prevent background scroll
+  }
+
+  closeModal() {
+    if (!this.modal) return;
+    this.modal.classList.remove("show");
+    this.modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
   }
 
   truncateUrl(url, maxLength = 50) {
@@ -136,18 +305,19 @@ class QRHistory {
     const success = await copyToClipboard(url);
     this.showActionFeedback(
       buttonElement,
-      success ? "✅ Copied!" : "❌ Failed",
+      success ? '<i class="fa-solid fa-check"></i> Copied!' : '<i class="fa-solid fa-xmark"></i> Failed',
     );
   }
 
-  downloadHistoryQR(dataUrl, url, buttonElement) {
+  downloadHistoryQR(dataUrl, url, buttonElement, name = "") {
     const link = document.createElement("a");
-    const filename = `qrcode-${this.sanitizeFilename(url)}-${Date.now()}.png`;
+    const labelForFile = name || url;
+    const filename = `qrcode-${this.sanitizeFilename(labelForFile)}-${Date.now()}.png`;
     link.download = filename;
     link.href = dataUrl;
     link.click();
 
-    this.showActionFeedback(buttonElement, "✅ Downloaded!");
+    this.showActionFeedback(buttonElement, '<i class="fa-solid fa-check"></i> Downloaded!');
   }
 
   sanitizeFilename(url) {
@@ -162,23 +332,36 @@ class QRHistory {
 
     // Animate out the item
     const historyItem = buttonElement.closest(".history-item");
-    historyItem.style.transform = "translateX(-100%)";
-    historyItem.style.opacity = "0";
+    if (historyItem) {
+      historyItem.style.transform = "translateX(-100%)";
+      historyItem.style.opacity = "0";
+    }
 
     setTimeout(() => {
       this.displayHistory();
     }, 300);
   }
 
-  showActionFeedback(buttonElement, message) {
+  showActionFeedback(buttonElement, messageHtml) {
     const historyItem = buttonElement.closest(".history-item");
-    const successElement = historyItem.querySelector(".history-success");
+    if (historyItem) {
+      const successElement = historyItem.querySelector(".history-success");
+      if (successElement) {
+        successElement.innerHTML = messageHtml;
+        successElement.classList.add("show");
+        setTimeout(() => {
+          successElement.classList.remove("show");
+        }, 2000);
+        return;
+      }
+    }
 
-    successElement.textContent = message;
-    successElement.classList.add("show");
-
+    const originalContent = buttonElement.innerHTML;
+    buttonElement.innerHTML = messageHtml;
+    buttonElement.disabled = true;
     setTimeout(() => {
-      successElement.classList.remove("show");
+      buttonElement.innerHTML = originalContent;
+      buttonElement.disabled = false;
     }, 2000);
   }
 
@@ -189,12 +372,26 @@ class QRHistory {
       )
     ) {
       localStorage.removeItem(this.storageKey);
+      this.currentPage = 1;
       this.displayHistory();
     }
   }
 }
 
 // ===== UTILITY FUNCTIONS =====
+
+/**
+ * Escape HTML special characters to prevent XSS
+ */
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
 /**
  * Validate URL format
@@ -273,6 +470,9 @@ async function copyToClipboard(text) {
 class QRCodeGenerator {
   constructor() {
     this.urlInput = document.getElementById("url-input");
+    this.clearUrlBtn = document.getElementById("clear-url-btn");
+    this.qrNameInput = document.getElementById("qr-name-input");
+    this.clearNameBtn = document.getElementById("clear-name-btn");
     this.convertBtn = document.getElementById("convert-btn");
     this.copyBtn = document.getElementById("copy-url-btn");
     this.downloadBtn = document.getElementById("download-btn");
@@ -287,17 +487,59 @@ class QRCodeGenerator {
     this.convertBtn.addEventListener("click", () => this.generateQR());
     this.copyBtn.addEventListener("click", () => this.copyURL());
     this.downloadBtn.addEventListener("click", () => this.downloadQR());
+    
+    // URL input & clear button
     this.urlInput.addEventListener("input", () => this.handleInput());
     this.urlInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") this.generateQR();
     });
+    if (this.clearUrlBtn) {
+      this.clearUrlBtn.addEventListener("click", () => this.clearUrlInput());
+    }
+
+    // QR Name input & clear button
+    if (this.qrNameInput) {
+      this.qrNameInput.addEventListener("input", () => this.handleNameInput());
+      this.qrNameInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") this.generateQR();
+      });
+    }
+    if (this.clearNameBtn) {
+      this.clearNameBtn.addEventListener("click", () => this.clearNameInput());
+    }
 
     // Focus on input when page loads
     this.urlInput.focus();
   }
 
+  clearUrlInput() {
+    this.urlInput.value = "";
+    if (this.clearUrlBtn) this.clearUrlBtn.style.display = "none";
+    this.urlInput.classList.remove("error");
+    clearError(this.errorElement);
+    this.copyBtn.disabled = true;
+    this.urlInput.focus();
+  }
+
+  clearNameInput() {
+    if (this.qrNameInput) {
+      this.qrNameInput.value = "";
+    }
+    if (this.clearNameBtn) {
+      this.clearNameBtn.style.display = "none";
+    }
+    if (this.qrNameInput) {
+      this.qrNameInput.focus();
+    }
+  }
+
   handleInput() {
     const url = this.urlInput.value.trim();
+
+    // Toggle clear URL button visibility
+    if (this.clearUrlBtn) {
+      this.clearUrlBtn.style.display = this.urlInput.value.length > 0 ? "flex" : "none";
+    }
 
     // Clear error state
     this.urlInput.classList.remove("error");
@@ -315,8 +557,15 @@ class QRCodeGenerator {
     }
   }
 
+  handleNameInput() {
+    if (this.clearNameBtn && this.qrNameInput) {
+      this.clearNameBtn.style.display = this.qrNameInput.value.length > 0 ? "flex" : "none";
+    }
+  }
+
   async generateQR() {
     const url = this.urlInput.value.trim();
+    const qrName = this.qrNameInput ? this.qrNameInput.value.trim() : "";
 
     // Validation
     if (!url) {
@@ -366,10 +615,10 @@ class QRCodeGenerator {
       currentQRCode = qr.element;
       this.lastGeneratedURL = url;
 
-      // Save to history
+      // Save to history with name
       if (historyManager) {
         const qrDataUrl = qr.element.toDataURL();
-        historyManager.saveToHistory(url, qrDataUrl);
+        historyManager.saveToHistory(url, qrDataUrl, qrName);
       }
 
       // Animate in
@@ -407,7 +656,7 @@ class QRCodeGenerator {
 
     // Visual feedback
     const originalText = this.copyBtn.innerHTML;
-    this.copyBtn.innerHTML = success ? "✅ Copied!" : "❌ Failed";
+    this.copyBtn.innerHTML = success ? '<i class="fa-solid fa-check"></i> Copied!' : '<i class="fa-solid fa-xmark"></i> Failed';
     this.copyBtn.disabled = true;
 
     setTimeout(() => {
@@ -416,10 +665,16 @@ class QRCodeGenerator {
     }, 2000);
   }
 
+  sanitizeFilename(string) {
+    return string.replace(/[^a-z0-9]/gi, "_").substring(0, 20);
+  }
+
   downloadQR() {
     if (currentQRCode && currentQRCode.tagName === "CANVAS") {
       const url = this.urlInput.value.trim();
-      const filename = `qrcode-${Date.now()}.png`;
+      const qrName = this.qrNameInput ? this.qrNameInput.value.trim() : "";
+      const labelForFile = qrName || url;
+      const filename = `qrcode-${this.sanitizeFilename(labelForFile)}-${Date.now()}.png`;
       downloadCanvas(currentQRCode, filename);
     }
   }
@@ -445,7 +700,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 font-size: 14px;
             `;
       warningDiv.innerHTML = `
-                ⚠️ <strong>Network Issue:</strong> QR code library couldn't load. 
+                <i class="fa-solid fa-triangle-exclamation"></i> <strong>Network Issue:</strong> QR code library couldn't load. 
                 Please check your internet connection and refresh the page.
             `;
       qrSection.insertBefore(warningDiv, qrSection.firstChild);
@@ -457,21 +712,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize History Manager
   historyManager = new QRHistory();
-
-  // Console message
-  console.log(`
-    🔗 QR Code Generator Ready!
-    
-    Features:
-    ✅ Offline QR Generation
-    ✅ Download Support
-    ✅ URL Validation
-    ✅ Copy to Clipboard
-    ✅ QR Code History
-    ✅ LocalStorage Persistence
-    
-    Built with Vanilla JavaScript ES6+ 🚀
-    `);
 });
 
 // ===== ERROR HANDLING =====
@@ -498,9 +738,9 @@ window.copyHistoryUrl = function (url, buttonElement) {
 /**
  * Global function to handle history QR downloading (called from onclick)
  */
-window.downloadHistoryQR = function (dataUrl, url, buttonElement) {
+window.downloadHistoryQR = function (dataUrl, url, buttonElement, name = "") {
   if (historyManager) {
-    historyManager.downloadHistoryQR(dataUrl, url, buttonElement);
+    historyManager.downloadHistoryQR(dataUrl, url, buttonElement, name);
   }
 };
 
@@ -512,3 +752,4 @@ window.deleteHistoryItem = function (itemId, buttonElement) {
     historyManager.deleteHistoryItem(itemId, buttonElement);
   }
 };
+
